@@ -17,7 +17,10 @@ def cli():
 def train(lr):
     print("Training day and night")
     print(lr)
-    model1 = MyAwesomeModel(784, 10, [512, 256, 128])
+
+    # FIX 7: constructor call now matches the actual __init__ signature
+    # (hidden_size, output_size) instead of the stale (784, 10, [512, 256, 128])
+    model1 = MyAwesomeModel(hidden_size=128, output_size=10)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model1.parameters(), lr=lr)
     trainloader, testloader = mnist()
@@ -44,12 +47,17 @@ def evaluate(model_checkpoint):
 
     # TODO: Implement evaluation logic here
     model1 = torch.load(model_checkpoint)
-    _, test_set = mnist()
 
+    # FIX 8: removed the redundant first mnist() call; one call is enough
     _, testloader = mnist()
     criterion = nn.NLLLoss()
 
-    test_loss, accuracy = validation(model1, testloader, criterion)
+    # Resolve the device so validation() knows where to place batches
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model1.to(device)
+
+    with torch.no_grad():
+        test_loss, accuracy = validation(model1, testloader, criterion, device)
     print(f"test loss: {test_loss}, accuracy: {accuracy}")
 
 
